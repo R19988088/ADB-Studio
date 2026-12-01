@@ -117,6 +117,7 @@ func (a *app) appsPage(c *ui.Context, d *device) {
 			if seg.Changed() {
 				apps.sort = appSort(sortIndex)
 				apps.sortDesc = defaultSortDesc(apps.sort)
+				a.redraw()
 			}
 			dir := ui.ButtonBase(c).Height(28).Padding(0, 9).Radius(8).Gap(4).
 				Border(1, p.hairline).Background(p.cardSoft).Label("切换排序方向")
@@ -128,6 +129,7 @@ func (a *app) appsPage(c *ui.Context, d *device) {
 			})
 			if dir.Clicked() {
 				apps.sortDesc = !apps.sortDesc
+				a.redraw()
 			}
 			ui.Spacer(c)
 		})

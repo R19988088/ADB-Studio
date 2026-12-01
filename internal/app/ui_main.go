@@ -87,7 +87,7 @@ func (a *app) sidebar(c *ui.Context) {
 	p := a.pal
 	side := ui.Column(c).Width(272).Shrink(0).Background(p.sidebar).
 		BorderWidth(0, 0, 0, 1).BorderColor(p.hairline).
-		Padding(topPad(c), 14, 12, 14).Gap(10)
+		Padding(topPad(c), 14, 12, 14).Gap(10).DragWindow()
 	side.Children(func() {
 		a.brandRow(c)
 		a.searchField(c)
