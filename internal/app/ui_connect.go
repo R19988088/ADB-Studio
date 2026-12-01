@@ -49,7 +49,7 @@ func (a *app) connectPage(c *ui.Context) {
 	}
 	conn := a.conn
 
-	ui.Column(c).Fill().Padding(topPad(c)+4, 24, 20, 24).Gap(16).Children(func() {
+	ui.Column(c).Fill().Padding(topPad(c)+4, 24, 20, 24).Gap(16).DragWindow().Children(func() {
 		// 标题行。
 		ui.Row(c).AlignItems(ui.Center).Gap(10).DragWindow().Children(func() {
 			if a.iconButton(c, *icBack, "返回设备", p.muted).Clicked() {

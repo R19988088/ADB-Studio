@@ -365,7 +365,6 @@ func (a *app) devicePage(c *ui.Context) {
 	ui.Column(c).Fill().Children(func() {
 		a.deviceHeader(c, d)
 		a.tabBar(c, d)
-		ui.Divider(c)
 		ui.Scroll(c).Grow(1).TrackScroll(&a.pageScroll).Children(func() {
 			ui.Column(c).Padding(20, 24, 28, 24).Gap(16).Children(func() {
 				switch a.tab {
@@ -561,7 +560,7 @@ func (a *app) tabBar(c *ui.Context, d *device) {
 // welcomePage 是没有选中设备时的引导页。
 func (a *app) welcomePage(c *ui.Context) {
 	p := a.pal
-	ui.Column(c).Fill().Center().Padding(24).Children(func() {
+	ui.Column(c).Fill().Center().Padding(24).DragWindow().Children(func() {
 		ui.Column(c).MaxWidth(520).Gap(18).Center().Children(func() {
 			hero := ui.Box(c).Size(96, 96).Radius(28).Center().
 				LinearGradient(ui.LinearGradient{From: p.accent.Alpha(0.18), To: p.accent.Alpha(0.04), Angle: 150, Oklab: true})

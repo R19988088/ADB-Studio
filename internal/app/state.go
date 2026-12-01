@@ -209,6 +209,8 @@ type appsState struct {
 	query    string
 	list     []string
 	loaded   bool
+	sort     appSort
+	sortDesc bool
 	disabled map[string]bool
 	busy     map[string]bool
 	versions map[string]string
@@ -216,6 +218,14 @@ type appsState struct {
 	metaOK   bool
 	metaBusy bool
 }
+
+type appSort int
+
+const (
+	appSortName appSort = iota
+	appSortInstall
+	appSortSize
+)
 
 func newAppsState() *appsState {
 	return &appsState{disabled: map[string]bool{}, busy: map[string]bool{}, versions: map[string]string{}, meta: map[string]adb.AppMeta{}}

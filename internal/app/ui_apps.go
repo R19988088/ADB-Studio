@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/egoist/mygo"
@@ -27,7 +28,7 @@ func (a *app) appsPage(c *ui.Context, d *device) {
 
 	// 安装区。
 	ins := a.install(d)
-	a.card(c, "安装 APK", "把 .apk 拖进来，或者点这里选文件", func() {
+	a.card(c, "安装 APK", "", func() {
 		drop := ui.ButtonBase(c).Height(84).Radius(12).Center().Gap(4).
 			Background(p.cardSoft).Border(1, p.hairline).Label("拖入 APK 安装")
 		if drop.FileDragOver() {
@@ -108,6 +109,29 @@ func (a *app) appsPage(c *ui.Context, d *device) {
 			}
 		})
 
+		// 排序条：标题 / 安装时间 / 体积，右侧切换升降序。
+		ui.Row(c).AlignItems(ui.Center).Gap(8).Margin(0, 0, 2, 0).Children(func() {
+			ui.Text(c, "排序").FontSize(11.5).TextColor(p.faint)
+			sortIndex := int(apps.sort)
+			seg := ui.Segmented(c, &sortIndex, "标题", "安装时间", "体积")
+			if seg.Changed() {
+				apps.sort = appSort(sortIndex)
+				apps.sortDesc = defaultSortDesc(apps.sort)
+			}
+			dir := ui.ButtonBase(c).Height(28).Padding(0, 9).Radius(8).Gap(4).
+				Border(1, p.hairline).Background(p.cardSoft).Label("切换排序方向")
+			if dir.Hovered() {
+				dir.Background(p.hover)
+			}
+			dir.Children(func() {
+				ui.Text(c, sortDirText(apps)).FontSize(11.5).TextColor(p.muted)
+			})
+			if dir.Clicked() {
+				apps.sortDesc = !apps.sortDesc
+			}
+			ui.Spacer(c)
+		})
+
 		if apps.loading {
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 				ui.Spinner(c).Size(14, 14)
@@ -131,11 +155,7 @@ func (a *app) appsPage(c *ui.Context, d *device) {
 		}
 		ui.Scroll(c).Height(430).Gap(2).Children(func() {
 			n := 0
-			q := strings.ToLower(strings.TrimSpace(apps.query))
-			for _, pkg := range apps.list {
-				if q != "" && !strings.Contains(strings.ToLower(pkg), q) {
-					continue
-				}
+			for _, pkg := range sortedAppList(apps) {
 				a.appRow(c, d, apps, pkg)
 				n++
 				if n > 400 {
@@ -157,6 +177,96 @@ func filepathBase(p string) string {
 		return p[i+1:]
 	}
 	return p
+}
+
+func defaultSortDesc(s appSort) bool {
+	return s != appSortName
+}
+
+func sortDirText(apps *appsState) string {
+	switch apps.sort {
+	case appSortInstall:
+		if apps.sortDesc {
+			return "新 → 旧"
+		}
+		return "旧 → 新"
+	case appSortSize:
+		if apps.sortDesc {
+			return "大 → 小"
+		}
+		return "小 → 大"
+	default:
+		if apps.sortDesc {
+			return "Z → A"
+		}
+		return "A → Z"
+	}
+}
+
+// sortedAppList 先按搜索词过滤，再按当前规则排序。
+func sortedAppList(apps *appsState) []string {
+	q := strings.ToLower(strings.TrimSpace(apps.query))
+	out := make([]string, 0, len(apps.list))
+	for _, pkg := range apps.list {
+		if q != "" && !strings.Contains(strings.ToLower(pkg), q) && !strings.Contains(strings.ToLower(appLabel(pkg)), q) {
+			continue
+		}
+		out = append(out, pkg)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return appSortLess(apps, out[i], out[j]) })
+	return out
+}
+
+func appSortLess(apps *appsState, a, b string) bool {
+	desc := apps.sortDesc
+	switch apps.sort {
+	case appSortInstall:
+		am, aok := apps.meta[a]
+		bm, bok := apps.meta[b]
+		aok = aok && !am.FirstInstall.IsZero()
+		bok = bok && !bm.FirstInstall.IsZero()
+		if aok != bok {
+			return aok
+		}
+		if aok {
+			if am.FirstInstall.Equal(bm.FirstInstall) {
+				return a < b
+			}
+			if desc {
+				return am.FirstInstall.After(bm.FirstInstall)
+			}
+			return am.FirstInstall.Before(bm.FirstInstall)
+		}
+	case appSortSize:
+		am, aok := apps.meta[a]
+		bm, bok := apps.meta[b]
+		aok = aok && am.SizeKB > 0
+		bok = bok && bm.SizeKB > 0
+		if aok != bok {
+			return aok
+		}
+		if aok {
+			if am.SizeKB == bm.SizeKB {
+				return a < b
+			}
+			if desc {
+				return am.SizeKB > bm.SizeKB
+			}
+			return am.SizeKB < bm.SizeKB
+		}
+	}
+
+	an, bn := strings.ToLower(appLabel(a)), strings.ToLower(appLabel(b))
+	if an != bn {
+		if desc {
+			return an > bn
+		}
+		return an < bn
+	}
+	if desc {
+		return a > b
+	}
+	return a < b
 }
 
 func filterIndex(f adb.AppFilter) int {
