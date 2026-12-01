@@ -24,6 +24,8 @@ type app struct {
 	win         *mygo.Window
 	settingsWin *mygo.Window
 	mirrorWin   *mygo.Window
+	tray        *mygo.Tray
+	quitting    atomic.Bool
 
 	cli      *adb.Client
 	store    *store.Store

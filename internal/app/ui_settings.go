@@ -10,7 +10,7 @@ import (
 	"adbstudio/internal/store"
 )
 
-const appVersion = "0.8.1"
+const appVersion = "0.8.2"
 
 // openSettings 打开设置窗口（单例）。
 func (a *app) openSettings() {

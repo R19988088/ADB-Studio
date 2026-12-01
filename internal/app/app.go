@@ -22,6 +22,8 @@ const appName = "ADB Studio"
 
 // Run 启动应用，直到用户退出。
 func Run() error {
+	// 双击第二次时结束已经在跑的旧实例，让新窗口直接接管。
+	stopPreviousInstance()
 	a := &app{
 		cli:             adb.NewClient(),
 		appsCache:       map[string]*appsState{},
@@ -69,6 +71,8 @@ func Run() error {
 		})
 		applyIcon(a.win)
 		a.setMenu()
+		a.win.OnClose(a.onWindowClose)
+		a.setupTray()
 		if a.demo {
 			a.loadDemo()
 		} else {
@@ -90,7 +94,11 @@ func Run() error {
 			})
 		}
 	})
-	mygo.App.OnWindowAllClosed(func() {})
+	mygo.App.OnWindowAllClosed(func() {
+		if a.tray == nil {
+			mygo.App.Quit()
+		}
+	})
 	err = mygo.App.Run()
 	return err
 }
@@ -119,7 +127,11 @@ func (a *app) setMenu() {
 			mygo.Separator(),
 		)
 	}
-	appMenu = append(appMenu, &mygo.MenuItem{Role: mygo.RoleQuit, Label: "退出 " + appName})
+	appMenu = append(appMenu, &mygo.MenuItem{
+		Label:       "退出 " + appName,
+		Accelerator: "CmdOrCtrl+Q",
+		Click:       func(*mygo.MenuItem, *mygo.Window) { a.quitApp() },
+	})
 	mygo.App.SetMenu(mygo.NewMenu([]*mygo.MenuItem{
 		{Label: appName, Submenu: appMenu},
 		{Label: "设备", Submenu: []*mygo.MenuItem{

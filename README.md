@@ -6,13 +6,14 @@
 
 ## 下载
 
-正式版 **0.8.1** 见 [Releases](https://github.com/R19988088/ADB-Studio/releases/tag/v0.8.1)：Windows、macOS、Linux 二进制与源码包。更新内容见 [CHANGELOG.md](CHANGELOG.md)。
+正式版 **0.8.2** 见 [Releases](https://github.com/R19988088/ADB-Studio/releases/tag/v0.8.2)：Windows、macOS、Linux 二进制与源码包。更新内容见 [CHANGELOG.md](CHANGELOG.md)。
 
 ![概览](docs/shots/01-overview-light.png)
 
 ## 功能
 
 - **设备管理**：USB / 无线设备列表，`adb devices -l` 自动刷新；同一台设备的 USB 与无线连接会按 `ro.serialno` 合并成一条记录，自定义名称、上次 IP 都会保存。
+- **托盘与单实例**：关闭主窗口后收进通知区，托盘菜单可以重新打开或退出；Windows 上再次启动会自动结束旧实例。
 - **设备信息**：型号、品牌、Android 版本、SDK、序列号、ABI、连接方式；屏幕分辨率 / 密度 / dp 尺寸；电量、温度、电压；存储与内存占用。
 - **工具**：截图（写剪贴板或另存为）、返回 / 主页 / 多任务 / 回车 / 电源 / 音量等快捷按键、向设备输入文字（可调逐字间隔）、一键开启 `adb tcpip` 无线调试。
 - **应用管理**：安装 APK（拖进窗口或选择文件，支持批量、进度与取消）；已安装应用列表，按全部 / 用户 / 系统 / 已停用筛选、搜索、启动、停止、停用 / 启用、卸载、打开应用设置、查看版本；支持按标题、安装时间、占用空间排序，并可切换升降序；列表右侧显示每个应用的占用空间和安装日期（首装时间），进入页面后异步补齐，不阻塞列表显示。
