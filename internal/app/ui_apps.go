@@ -40,7 +40,6 @@ func (a *app) appsPage(c *ui.Context, d *device) {
 			ui.Column(c).Center().Gap(3).Children(func() {
 				ui.Icon(c, icDownload).Size(22, 22).TextColor(p.accent)
 				ui.Text(c, "把 APK 拖到这里，或点击选择文件").FontSize(13).TextColor(p.text)
-				ui.Text(c, "支持一次选多个，会依次安装").FontSize(11.5).TextColor(p.faint)
 			})
 		})
 		if drop.DroppedFiles() != nil {
