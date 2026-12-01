@@ -319,36 +319,40 @@ func (a *app) refresh(manual bool) {
 			return
 		}
 		a.serverRunning = true
-		merged := a.mergeDevices(raw)
+		merged := a.mergeDevices(raw, false)
 		a.post(func() {
 			done()
 			a.hasCheckedADB = true
 			a.applyDevices(merged)
 		})
+		go a.enrichDevices(merged)
 		a.applyAutoPresets()
 	}()
 }
 
-// mergeDevices 把 USB 与无线连接合并成一台，并读取属性。
-func (a *app) mergeDevices(raw []adb.Device) []*device {
+// mergeDevices 把 USB 与无线连接合并成一台。details 为真时顺带读
+// 属性与屏幕参数；启动时先用 false 让列表立刻出来，再后台补齐。
+func (a *app) mergeDevices(raw []adb.Device, details bool) []*device {
 	byKey := map[string]*device{}
 	var order []string
 	for _, d := range raw {
 		key := d.Serial
 		props := adb.Props{}
-		if d.Connected() {
+		if d.Wireless() {
+			// 无线设备的序列号是 IP；有历史记录时用硬件序列号认设备，
+			// 这样 USB 和无线两条连接会合并成一台。
+			if host, _, ok := strings.Cut(d.Serial, ":"); ok && host != "" && a.store != nil {
+				if rec := a.store.RecordByIP(host); rec != nil {
+					key = rec.Serial
+				}
+			}
+		}
+		if details && d.Connected() {
 			p, err := a.cli.GetProps(d.Serial)
 			if err == nil {
 				props = p
 				if p.SerialNo != "" {
 					key = p.SerialNo
-				}
-			}
-		} else if d.Wireless() {
-			// 离线时读不到属性，用历史里的 IP 认设备。
-			if host, _, ok := strings.Cut(d.Serial, ":"); ok && host != "" && a.store != nil {
-				if rec := a.store.RecordByIP(host); rec != nil {
-					key = rec.Serial
 				}
 			}
 		}
@@ -367,7 +371,7 @@ func (a *app) mergeDevices(raw []adb.Device) []*device {
 			continue
 		}
 		dv := &device{ID: key, Serials: []string{d.Serial}, Primary: d, Props: props, State: d.State, Wireless: d.Wireless()}
-		if d.Connected() {
+		if details && d.Connected() {
 			dv.Screen = a.cli.GetScreen(d.Serial)
 		}
 		if a.store != nil {
@@ -389,6 +393,33 @@ func (a *app) mergeDevices(raw []adb.Device) []*device {
 		return strings.ToLower(list[i].label()) < strings.ToLower(list[j].label())
 	})
 	return list
+}
+
+// enrichDevices 后台补齐设备的型号、系统版本和屏幕参数，不阻塞列表出现。
+func (a *app) enrichDevices(list []*device) {
+	for _, dv := range list {
+		if !dv.connected() {
+			continue
+		}
+		id, serial := dv.ID, dv.bestSerial()
+		go func() {
+			props, perr := a.cli.GetProps(serial)
+			screen := a.cli.GetScreen(serial)
+			a.post(func() {
+				cur := a.deviceByID(id)
+				if cur == nil {
+					return
+				}
+				if perr == nil && cur.Props.Model == "" {
+					cur.Props = props
+				}
+				if screen.Width > 0 {
+					cur.Screen = screen
+				}
+				a.redraw()
+			})
+		}()
+	}
 }
 
 // applyDevices 把刷新结果换进界面状态，并记住历史。
@@ -714,13 +745,13 @@ func (a *app) connectToCandidates(addr string, extra []string) {
 		var found *device
 		if winner != "" {
 			if raw, err := a.cli.ListDevices(); err == nil {
-				merged = a.mergeDevices(raw)
+				merged = a.mergeDevices(raw, true)
 				found = findDeviceSerial(merged, winner)
 			}
 		}
 		if found == nil {
 			if raw, err := a.cli.ListDevices(); err == nil {
-				merged = a.mergeDevices(raw)
+				merged = a.mergeDevices(raw, true)
 			}
 		}
 		a.post(func() {

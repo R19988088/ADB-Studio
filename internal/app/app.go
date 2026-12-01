@@ -71,11 +71,22 @@ func Run() error {
 		if a.demo {
 			a.loadDemo()
 		} else {
-			a.boot()
+			// 先让首帧画出来，再启动 adb；避免 adb 子进程和首帧抢 CPU。
+			booted := false
+			boot := func() {
+				if booted {
+					return
+				}
+				booted = true
+				a.boot()
+			}
+			a.win.OnReadyToShow(boot)
+			a.win.OnShow(boot)
 		}
 	})
 	mygo.App.OnWindowAllClosed(func() {})
-	return mygo.App.Run()
+	err = mygo.App.Run()
+	return err
 }
 
 // setMenu 给出原生菜单：刷新、连接、设置、退出都可以用快捷键。
@@ -127,20 +138,29 @@ func (a *app) setMenu() {
 // boot 检查 adb、启动服务端，然后开始轮询设备。
 func (a *app) boot() {
 	go func() {
-		ok := a.cli.Available()
-		a.post(func() {
-			a.adbOK = ok
-			if !ok {
-				a.statusMsg = "没有找到 adb"
-			}
-		})
-		if !ok {
+		// 先用一次 Resolve 确认 adb 存在；不再额外跑一次 `adb version`。
+		if _, err := a.cli.Resolve(); err != nil {
+			a.post(func() {
+				a.adbOK = false
+				a.statusMsg = err.Error()
+			})
 			return
 		}
-		_ = a.cli.StartServer()
+		a.post(func() { a.adbOK = true })
+		if err := a.cli.StartServer(); err != nil {
+			a.post(func() {
+				a.serverRunning = false
+				a.statusMsg = err.Error()
+			})
+			return
+		}
 		a.post(func() { a.serverRunning = true })
-		a.autoConnectLast()
+		// 设备列表先出来，再慢慢连回上次的无线设备。
 		a.refreshQuiet()
+		go func() {
+			a.autoConnectLast()
+			a.refreshQuiet()
+		}()
 		a.refreshLoop()
 	}()
 }

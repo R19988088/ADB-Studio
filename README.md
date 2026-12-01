@@ -31,8 +31,8 @@ go run .
 打包：
 
 ```bash
-# Windows
-go build -ldflags "-s -w" -o dist/ADB-Studio.exe .
+# Windows（GUI 子系统，不弹 cmd 窗口；-s -w 去掉调试符号）
+go build -trimpath -buildvcs=false -ldflags "-s -w -H=windowsgui" -o dist/ADB-Studio.exe .
 
 # macOS（Apple Silicon）
 GOOS=darwin GOARCH=arm64 go build -ldflags "-s -w" -o dist/ADB-Studio .
@@ -40,6 +40,8 @@ GOOS=darwin GOARCH=arm64 go build -ldflags "-s -w" -o dist/ADB-Studio .
 # Linux
 GOOS=linux GOARCH=amd64 go build -ldflags "-s -w" -o dist/ADB-Studio .
 ```
+
+`-H=windowsgui` 会把 PE 子系统设为 GUI，双击 exe 不会再出现命令行窗口；`-s -w` 去掉符号表和 DWARF 调试信息。
 
 程序本身不依赖 cgo，交叉编译可以直接出目标平台的可执行文件；macOS 想做成 `.app` 只需把二进制放进 `ADB-Studio.app/Contents/MacOS/` 并补一个 `Info.plist`。
 
