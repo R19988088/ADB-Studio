@@ -96,6 +96,7 @@ func (a *app) appsPage(c *ui.Context, d *device) {
 					ui.Text(c, fmt.Sprintf("%d", len(apps.list))).FontSize(11).TextColor(p.muted)
 				})
 			ui.Spacer(c)
+			a.appSortButton(c, apps)
 			fi := filterIndex(apps.filter)
 			seg := ui.Segmented(c, &fi, "全部", "用户", "系统", "已停用")
 			if seg.Changed() {
@@ -107,31 +108,6 @@ func (a *app) appsPage(c *ui.Context, d *device) {
 			if a.iconButton(c, *icRefresh, "刷新应用列表", p.muted).Clicked() {
 				a.loadApps(d, true)
 			}
-		})
-
-		// 排序条：标题 / 安装时间 / 体积，右侧切换升降序。
-		ui.Row(c).AlignItems(ui.Center).Gap(8).Margin(0, 0, 2, 0).Children(func() {
-			ui.Text(c, "排序").FontSize(11.5).TextColor(p.faint)
-			sortIndex := int(apps.sort)
-			seg := ui.Segmented(c, &sortIndex, "标题", "安装时间", "体积")
-			if seg.Changed() {
-				apps.sort = appSort(sortIndex)
-				apps.sortDesc = defaultSortDesc(apps.sort)
-				a.redraw()
-			}
-			dir := ui.ButtonBase(c).Height(28).Padding(0, 9).Radius(8).Gap(4).
-				Border(1, p.hairline).Background(p.cardSoft).Label("切换排序方向")
-			if dir.Hovered() {
-				dir.Background(p.hover)
-			}
-			dir.Children(func() {
-				ui.Text(c, sortDirText(apps)).FontSize(11.5).TextColor(p.muted)
-			})
-			if dir.Clicked() {
-				apps.sortDesc = !apps.sortDesc
-				a.redraw()
-			}
-			ui.Spacer(c)
 		})
 
 		if apps.loading {
@@ -181,8 +157,47 @@ func filepathBase(p string) string {
 	return p
 }
 
-func defaultSortDesc(s appSort) bool {
-	return s != appSortName
+func appSortLabel(apps *appsState) string {
+	name := "标题"
+	switch apps.sort {
+	case appSortInstall:
+		name = "安装时间"
+	case appSortSize:
+		name = "体积"
+	}
+	return "排序：" + name + " " + sortDirText(apps)
+}
+
+// appSortButton 是排序入口：菜单里同时选择字段和方向。
+func (a *app) appSortButton(c *ui.Context, apps *appsState) ui.Element {
+	p := a.pal
+	b := ui.ButtonBase(c).Height(28).Padding(0, 9).Gap(5).Radius(8).
+		Border(1, p.hairline).Background(p.cardSoft).AlignItems(ui.Center).Label("排序应用")
+	if b.Hovered() {
+		b.Background(p.hover)
+	}
+	b.Children(func() {
+		ui.Text(c, appSortLabel(apps)).FontSize(11.5).TextColor(p.muted)
+		ui.Icon(c, icChevronDn).Size(10, 10).TextColor(p.faint)
+	})
+	b.Menu(func(m *ui.Menu) {
+		pick := func(label string, by appSort, desc bool) {
+			if m.Item(label).Checked(apps.sort == by && apps.sortDesc == desc).Chosen() {
+				apps.sort = by
+				apps.sortDesc = desc
+				a.redraw()
+			}
+		}
+		pick("标题 A → Z", appSortName, false)
+		pick("标题 Z → A", appSortName, true)
+		m.Separator()
+		pick("安装时间 新 → 旧", appSortInstall, true)
+		pick("安装时间 旧 → 新", appSortInstall, false)
+		m.Separator()
+		pick("体积 大 → 小", appSortSize, true)
+		pick("体积 小 → 大", appSortSize, false)
+	})
+	return b
 }
 
 func sortDirText(apps *appsState) string {

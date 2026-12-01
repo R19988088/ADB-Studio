@@ -366,7 +366,7 @@ func (a *app) devicePage(c *ui.Context) {
 		a.deviceHeader(c, d)
 		a.tabBar(c, d)
 		ui.Scroll(c).Grow(1).TrackScroll(&a.pageScroll).Children(func() {
-			ui.Column(c).Padding(20, 24, 28, 24).Gap(16).Children(func() {
+			ui.Column(c).Padding(6, 24, 28, 24).Gap(16).Children(func() {
 				switch a.tab {
 				case 0:
 					a.overview(c, d)
@@ -521,7 +521,7 @@ func (a *app) moreMenu(c *ui.Context, d *device) {
 // tabBar 是自绘的胶囊页签。
 func (a *app) tabBar(c *ui.Context, d *device) {
 	p := a.pal
-	row := ui.Row(c).Gap(4).Padding(0, 24, 14, 24)
+	row := ui.Row(c).Gap(4).Padding(0, 24, 10, 24)
 	row.Children(func() {
 		for i, t := range tabDefs {
 			idx := i
