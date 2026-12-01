@@ -6,7 +6,7 @@
 
 ## 下载
 
-正式版 **0.8** 见 [Releases](https://github.com/R19988088/ADB-Studio/releases/tag/v0.8)：Windows、macOS、Linux 二进制与源码包。更新内容见 [CHANGELOG.md](CHANGELOG.md)。
+正式版 **0.8.1** 见 [Releases](https://github.com/R19988088/ADB-Studio/releases/tag/v0.8.1)：Windows、macOS、Linux 二进制与源码包。更新内容见 [CHANGELOG.md](CHANGELOG.md)。
 
 ![概览](docs/shots/01-overview-light.png)
 

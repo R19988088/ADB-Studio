@@ -67,6 +67,7 @@ func Run() error {
 			StateKey:        "main",
 			Content:         ui.View(a.view),
 		})
+		applyIcon(a.win)
 		a.setMenu()
 		if a.demo {
 			a.loadDemo()
@@ -82,6 +83,11 @@ func Run() error {
 			}
 			a.win.OnReadyToShow(boot)
 			a.win.OnShow(boot)
+			// ReadyToShow 在某些窗口恢复路径下可能在注册前已经触发；
+			// 兜底，保证 adb 一定会启动。
+			time.AfterFunc(1500*time.Millisecond, func() {
+				mygo.RunOnMain(boot)
+			})
 		}
 	})
 	mygo.App.OnWindowAllClosed(func() {})
@@ -158,7 +164,7 @@ func (a *app) boot() {
 		// 设备列表先出来，再慢慢连回上次的无线设备。
 		a.refreshQuiet()
 		go func() {
-			a.autoConnectLast()
+			a.autoConnectLast(false)
 			a.refreshQuiet()
 		}()
 		a.refreshLoop()
@@ -180,21 +186,54 @@ func (a *app) refreshLoop() {
 	}
 }
 
-// autoConnectLast 启动时连回上次用过的无线设备。
-func (a *app) autoConnectLast() {
-	if !a.settings.AutoConnect || a.store == nil {
+// autoConnectLast 连回上次用过的无线设备。force 为真时忽略
+// “启动时自动连接”开关（手动刷新用），仍不会在演示模式里跑。
+func (a *app) autoConnectLast(force bool) {
+	if a.demo || a.store == nil {
 		return
 	}
+	if !force && !a.settings.AutoConnect {
+		return
+	}
+	if !a.discovering.CompareAndSwap(false, true) {
+		return
+	}
+	defer a.discovering.Store(false)
+
+	// 先按保存的 IP 归类；mDNS 能拿到手机当前的随机调试端口，
+	// 比历史里的旧端口可靠。
+	byHost := map[string]*store.DeviceRecord{}
 	for _, rec := range a.store.Records() {
-		if rec.LastIP == "" {
-			continue
+		if rec.LastIP != "" {
+			byHost[rec.LastIP] = rec
 		}
-		addr := fmt.Sprintf("%s:%d", rec.LastIP, rec.LastPort)
-		if rec.LastPort == 0 {
-			addr = rec.LastIP + ":5555"
+	}
+	if len(byHost) == 0 {
+		return
+	}
+	services, _ := a.cli.MDNSServicesTimeout(4 * time.Second)
+	candidates := map[string][]string{}
+	for _, s := range services {
+		if byHost[s.Host] != nil && s.ConnectPort() {
+			candidates[s.Host] = append(candidates[s.Host], fmt.Sprintf("%s:%d", s.Host, s.Port))
 		}
-		if err := a.cli.Connect(addr); err == nil {
-			log.Printf("自动连接 %s", addr)
+	}
+	for host, rec := range byHost {
+		addrs := candidates[host]
+		if len(addrs) == 0 && rec.LastPort != 0 {
+			addrs = []string{fmt.Sprintf("%s:%d", host, rec.LastPort)}
+		}
+		for _, addr := range addrs {
+			if err := a.cli.Connect(addr); err != nil {
+				continue
+			}
+			if _, ok := a.waitForSerial(addr); ok {
+				log.Printf("自动连接 %s", addr)
+				a.refreshQuiet()
+				break
+			}
+			// adb 说连上了，但设备没出现在列表里，多半是端口过期。
+			_ = a.cli.Disconnect(addr)
 		}
 	}
 }

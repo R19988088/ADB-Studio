@@ -39,6 +39,7 @@ type app struct {
 
 	refreshing    atomic.Bool
 	manualRefresh atomic.Bool
+	discovering   atomic.Bool
 	adbOK         bool
 	hasCheckedADB bool
 	serverRunning bool
@@ -285,7 +286,18 @@ func (a *app) deviceByID(id string) *device {
 }
 
 // refreshDevices 是用户主动刷新：在侧边栏显示转圈。
-func (a *app) refreshDevices() { a.refresh(true) }
+func (a *app) refreshDevices() {
+	a.refresh(true)
+	if a.demo {
+		return
+	}
+	// 只刷新设备列表找不到无线设备：同时扫一次 mDNS，把上次用过的
+	// 手机按当前端口连回来，设备才会出现在左侧。
+	go func() {
+		a.autoConnectLast(true)
+		a.refreshQuiet()
+	}()
+}
 
 // refreshQuiet 是后台刷新：不改变任何可见状态，避免定时刷新时闪一下。
 func (a *app) refreshQuiet() { a.refresh(false) }

@@ -206,7 +206,13 @@ func (s MDNSService) PairPort() bool {
 
 // MDNSServices 用 adb 自带的 mDNS 发现无线调试的设备，返回原始服务列表。
 func (c *Client) MDNSServices() ([]MDNSService, error) {
-	out, err := c.Run(12*time.Second, "mdns", "services")
+	return c.MDNSServicesTimeout(12 * time.Second)
+}
+
+// MDNSServicesTimeout 是带超时的 mDNS 扫描；启动时用较短超时，
+// 避免网络里没有 Bonjour 时拖住自动连接。
+func (c *Client) MDNSServicesTimeout(d time.Duration) ([]MDNSService, error) {
+	out, err := c.Run(d, "mdns", "services")
 	if err != nil {
 		return nil, err
 	}

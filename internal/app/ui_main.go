@@ -201,7 +201,7 @@ func (a *app) sidebarEmpty(c *ui.Context) {
 	p := a.pal
 	ui.Column(c).Padding(14, 4).Gap(6).Children(func() {
 		ui.Text(c, "还没有发现设备").FontSize(13).TextColor(p.text)
-		ui.Text(c, "打开手机的开发者选项和 USB 调试，或用无线调试连接。").FontSize(12).TextColor(p.muted)
+		ui.Text(c, "打开手机的开发者选项和 USB 调试；点右上角刷新会重新扫描并连回上次的无线设备。").FontSize(12).TextColor(p.muted)
 	})
 }
 

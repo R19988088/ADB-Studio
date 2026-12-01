@@ -10,7 +10,7 @@ import (
 	"adbstudio/internal/store"
 )
 
-const appVersion = "0.8"
+const appVersion = "0.8.1"
 
 // openSettings 打开设置窗口（单例）。
 func (a *app) openSettings() {
@@ -32,6 +32,7 @@ func (a *app) openSettings() {
 		StateKey:        "settings",
 		Content:         ui.View(a.settingsView),
 	})
+	applyIcon(a.settingsWin)
 	a.settingsWin.OnClosed(func() {
 		a.settingsWin = nil
 	})

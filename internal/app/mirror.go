@@ -69,6 +69,7 @@ func (a *app) startMirror(d *device) {
 		StateKey:        "mirror-" + d.ID,
 		Content:         ui.View(s.view),
 	})
+	applyIcon(s.win)
 	a.mirrorWin = s.win
 	a.mirrorDeviceID = d.ID
 	a.mirrors[d.ID] = s
