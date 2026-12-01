@@ -119,7 +119,7 @@ func (a *app) searchField(c *ui.Context) {
 		Background(p.cardSoft).Border(1, p.hairline)
 	field.Children(func() {
 		ui.Icon(c, icSearch).Size(14, 14).TextColor(p.faint)
-		in := ui.TextInput(c, &a.search).Fill().FontSize(12.5).Placeholder("搜索设备、型号、序列号").
+		in := ui.TextInputBase(c, &a.search).Fill().FontSize(12.5).Placeholder("搜索设备、型号、序列号").
 			Label("搜索设备").TextColor(p.text)
 		if a.focusSearch {
 			in.Bind(&a.searchBox)

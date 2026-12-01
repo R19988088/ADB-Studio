@@ -142,11 +142,10 @@ func (a *app) cardHeader(c *ui.Context, title, subtitle string, trailing func())
 	})
 }
 
-// infoTile 是详情页里的一个信息格子：小标签 + 值。
+// infoTile 是详情页里的一个信息项：小标签 + 值，直接平铺，不再套底图。
 func (a *app) infoTile(c *ui.Context, label, value string) ui.Element {
 	p := a.pal
-	return ui.Column(c).Gap(4).Padding(12, 14).Radius(10).Background(p.cardSoft).
-		Border(1, p.hairline).Children(func() {
+	return ui.Column(c).Gap(3).Children(func() {
 		ui.Text(c, label).FontSize(11.5).TextColor(p.faint)
 		ui.Text(c, valueOr(value, "—")).FontSize(13.5).TextColor(p.text).MaxLines(1)
 	})

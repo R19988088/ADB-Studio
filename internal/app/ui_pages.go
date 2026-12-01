@@ -32,9 +32,9 @@ func (a *app) overview(c *ui.Context, d *device) {
 			{{"序列号", serialText(d)}, {"设备代号", valueOr(d.Props.Device, "—")}},
 			{{"CPU 架构", valueOr(d.Props.ABI, "—")}, {"连接方式", connText(d)}},
 		}
-		ui.Column(c).Gap(10).Children(func() {
+		ui.Column(c).Gap(18).Children(func() {
 			for _, r := range rows {
-				ui.Row(c).Gap(10).Children(func() {
+				ui.Row(c).Gap(24).Children(func() {
 					a.infoTile(c, r[0][0], r[0][1]).Grow(1)
 					a.infoTile(c, r[1][0], r[1][1]).Grow(1)
 				})
