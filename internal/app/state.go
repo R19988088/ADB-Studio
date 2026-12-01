@@ -99,6 +99,7 @@ type device struct {
 	Custom   string
 
 	DetailsAt time.Time
+	MetaAt    time.Time
 	loading   bool
 	failed    string
 }
@@ -371,6 +372,9 @@ func (a *app) mergeDevices(raw []adb.Device, details bool) []*device {
 			continue
 		}
 		dv := &device{ID: key, Serials: []string{d.Serial}, Primary: d, Props: props, State: d.State, Wireless: d.Wireless()}
+		if details {
+			dv.MetaAt = time.Now()
+		}
 		if details && d.Connected() {
 			dv.Screen = a.cli.GetScreen(d.Serial)
 		}
@@ -396,9 +400,10 @@ func (a *app) mergeDevices(raw []adb.Device, details bool) []*device {
 }
 
 // enrichDevices 后台补齐设备的型号、系统版本和屏幕参数，不阻塞列表出现。
+// 属性缓存一分钟，避免自动刷新时每两秒重复跑 adb shell。
 func (a *app) enrichDevices(list []*device) {
 	for _, dv := range list {
-		if !dv.connected() {
+		if !dv.connected() || time.Since(dv.MetaAt) < time.Minute {
 			continue
 		}
 		id, serial := dv.ID, dv.bestSerial()
@@ -410,12 +415,13 @@ func (a *app) enrichDevices(list []*device) {
 				if cur == nil {
 					return
 				}
-				if perr == nil && cur.Props.Model == "" {
+				if perr == nil {
 					cur.Props = props
 				}
 				if screen.Width > 0 {
 					cur.Screen = screen
 				}
+				cur.MetaAt = time.Now()
 				a.redraw()
 			})
 		}()
@@ -424,6 +430,26 @@ func (a *app) enrichDevices(list []*device) {
 
 // applyDevices 把刷新结果换进界面状态，并记住历史。
 func (a *app) applyDevices(list []*device) {
+	// 自动刷新每几秒重建一次设备对象；把已经读到的属性、屏幕和
+	// 电量/存储/内存缓存带过去，否则右栏会每刷新一次就重新读一遍，
+	// 数字和布局跟着闪。
+	for _, d := range list {
+		old := a.deviceByID(d.ID)
+		if old == nil {
+			continue
+		}
+		if d.Props.Model == "" {
+			d.Props = old.Props
+		}
+		if d.Screen.Width == 0 {
+			d.Screen = old.Screen
+		}
+		d.Battery, d.Storage, d.Memory = old.Battery, old.Storage, old.Memory
+		d.DetailsAt = old.DetailsAt
+		d.MetaAt = old.MetaAt
+		d.loading = old.loading
+		d.failed = old.failed
+	}
 	a.devices = list
 	if a.store != nil {
 		for _, d := range a.devices {
@@ -477,12 +503,12 @@ func (a *app) applyAutoPresets() {
 	}
 }
 
-// ensureDetails 读电量、存储、内存，结果缓存 20 秒。
+// ensureDetails 读电量、存储、内存，结果缓存 60 秒。
 func (a *app) ensureDetails(d *device) {
 	if d == nil || !d.connected() || !a.live() {
 		return
 	}
-	if d.loading || time.Since(d.DetailsAt) < 20*time.Second {
+	if d.loading || time.Since(d.DetailsAt) < time.Minute {
 		return
 	}
 	d.loading = true

@@ -251,7 +251,7 @@ func (a *app) showAbout() {
 	go func() {
 		_, _ = mygo.Dialog.Message(mygo.MessageOptions{
 			Title:   "关于 " + appName,
-			Message: appName + " · Go + mygo",
+			Message: appName + " " + appVersion + " · Go + mygo",
 			Detail:  "用 Go 重写的跨平台 Android 设备管理器。\n界面由 mygo 原生绘制，不依赖网页、不依赖 cgo。\n\n功能：设备发现与配对、截图、输入、应用管理、APK 安装、端口转发、屏幕镜像。",
 			Buttons: []string{"好"},
 		})

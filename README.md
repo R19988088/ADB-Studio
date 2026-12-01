@@ -4,6 +4,10 @@
 
 原项目：[Zaphkiel-Ivanovna/adb-studio](https://github.com/Zaphkiel-Ivanovna/adb-studio)，一个 SwiftUI 的 macOS 应用；这个版本把功能完整搬到了 Go，并把平台限制去掉了。
 
+## 下载
+
+正式版 **0.8** 见 [Releases](https://github.com/R19988088/ADB-Studio/releases/tag/v0.8)：Windows、macOS、Linux 二进制与源码包。更新内容见 [CHANGELOG.md](CHANGELOG.md)。
+
 ![概览](docs/shots/01-overview-light.png)
 
 ## 功能

@@ -362,7 +362,9 @@ func (a *app) install(d *device) *installState {
 // refreshOne 重新读一台设备的属性与详情。
 func (a *app) refreshOne(d *device) {
 	d.DetailsAt = time.Time{}
+	d.MetaAt = time.Time{}
 	a.ensureDetails(d)
+	a.enrichDevices([]*device{d})
 	a.toast("正在刷新设备信息")
 }
 
